@@ -1,0 +1,1313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CCC Computer Based Test (CBT) Portal</title>
+    <style>
+        /* ==========================================
+           1. CSS RESET & GLOBAL THEME VARIABLES
+           ========================================== */
+        :root {
+            --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #1e293b 100%);
+            --glass-bg: rgba(255, 255, 255, 0.07);
+            --glass-border: rgba(255, 255, 255, 0.12);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            
+            /* Palette State Colors */
+            --color-current: #2563eb;
+            --color-answered: #10b981;
+            --color-not-answered: #ef4444;
+            --color-review: #eab308;
+            --color-not-visited: #64748b;
+
+            --font-scale: 1rem;
+        }
+
+        .light-theme {
+            --bg-gradient: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%);
+            --glass-bg: rgba(255, 255, 255, 0.8);
+            --glass-border: rgba(15, 23, 42, 0.1);
+            --text-main: #0f172a;
+            --text-muted: #475569;
+            --primary: #3b82f6;
+            --primary-hover: #1d4ed8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-drag: none;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: var(--bg-gradient);
+            color: var(--text-main);
+            min-height: 100vh;
+            overflow-x: hidden;
+            font-size: var(--font-scale);
+            transition: background 0.3s, color 0.3s;
+        }
+
+        #particle-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* ==========================================
+           2. UTILITY & GLASSMORPHISM LAYOUTS
+           ========================================== */
+        .glass-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .hidden { display: none !important; }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            color: #fff;
+        }
+
+        .btn-primary { background: var(--primary); }
+        .btn-primary:hover { background: var(--primary-hover); transform: translateY(-1px); }
+        .btn-secondary { background: #475569; }
+        .btn-secondary:hover { background: #334155; }
+        .btn-success { background: #10b981; }
+        .btn-success:hover { background: #059669; }
+        .btn-danger { background: #ef4444; }
+        .btn-danger:hover { background: #dc2626; }
+        .btn-warning { background: #eab308; color: #0f172a; }
+        .btn-warning:hover { background: #ca8a04; }
+
+        /* ==========================================
+           3. LOGIN & APPLICANT REGISTRATION SCREEN
+           ========================================== */
+        .login-wrapper {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .login-box {
+            width: 100%;
+            max-width: 550px;
+            padding: 40px;
+            text-align: center;
+        }
+
+        .login-box h2 { margin-bottom: 24px; font-weight: 700; letter-spacing: -0.5px; }
+
+        .form-group {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 0.875rem;
+            color: var(--text-muted);
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 12px;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--glass-border);
+            border-radius: 6px;
+            color: var(--text-main);
+            outline: none;
+            font-size: 1rem;
+        }
+
+        .photo-upload-zone {
+            border: 2px dashed var(--glass-border);
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            cursor: pointer;
+            position: relative;
+            margin-bottom: 24px;
+        }
+
+        #photo-preview {
+            width: 120px;
+            height: 140px;
+            object-fit: cover;
+            border-radius: 4px;
+            margin-top: 10px;
+            border: 1px solid var(--glass-border);
+            display: none;
+        }
+
+        /* ==========================================
+           4. CBT EXAMINATION ENGINE DASHBOARD
+           ========================================== */
+        .exam-container {
+            display: grid;
+            grid-template-columns: 1fr 340px;
+            gap: 20px;
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 20px;
+            height: calc(100vh - 40px);
+        }
+
+        @media (max-width: 1024px) {
+            .exam-container { grid-template-columns: 1fr; height: auto; }
+        }
+
+        .left-panel { display: flex; flex-direction: column; gap: 20px; height: 100%; overflow: hidden; }
+        .right-panel { display: flex; flex-direction: column; gap: 20px; height: 100%; }
+
+        /* Top bar info display */
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 25px;
+        }
+
+        .candidate-meta { display: flex; align-items: center; gap: 15px; }
+        .candidate-avatar { width: 45px; height: 55px; object-fit: cover; border-radius: 4px; border: 1px solid var(--glass-border); }
+
+        .timer-box {
+            font-family: monospace;
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: rgba(239, 68, 68, 0.15);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            padding: 6px 16px;
+            border-radius: 6px;
+            color: #ef4444;
+        }
+
+        /* Live dynamic progress tracker */
+        .live-progress-container {
+            padding: 15px 20px;
+        }
+        .progress-metrics-bar {
+            display: flex;
+            height: 8px;
+            border-radius: 4px;
+            overflow: hidden;
+            background: rgba(0,0,0,0.2);
+            margin-bottom: 12px;
+        }
+        .progress-segment { height: 100%; transition: width 0.3s ease; }
+        
+        .legend-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            font-size: 0.75rem;
+        }
+        .legend-item { display: flex; align-items: center; gap: 6px; }
+        .legend-indicator { width: 12px; height: 12px; border-radius: 3px; }
+
+        /* Question Rendering Area */
+        .question-card {
+            flex: 1;
+            padding: 30px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .question-header {
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--glass-border);
+            padding-bottom: 12px;
+            margin-bottom: 20px;
+        }
+        .lang-toggle { background: rgba(0,0,0,0.2); border: 1px solid var(--glass-border); color: #fff; padding: 4px 8px; border-radius: 4px; cursor: pointer; }
+
+        .question-body { font-size: 1.2rem; line-height: 1.6; margin-bottom: 25px; }
+        .question-body .lang-section { display: none; }
+        .question-body .lang-section.active-lang { display: block; }
+
+        .options-list { display: flex; flex-direction: column; gap: 12px; margin-bottom: 30px; }
+        
+        .option-container {
+            display: flex;
+            align-items: center;
+            padding: 14px 20px;
+            border-radius: 8px;
+            border: 1px solid var(--glass-border);
+            background: rgba(255, 255, 255, 0.02);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .option-container:hover { background: rgba(255, 255, 255, 0.08); }
+        .option-container.selected {
+            background: rgba(59, 130, 246, 0.15);
+            border-color: var(--primary);
+        }
+        
+        .option-radio { margin-right: 15px; transform: scale(1.2); accent-color: var(--primary); }
+
+        .control-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-top: auto;
+            padding-top: 20px;
+            border-top: 1px solid var(--glass-border);
+        }
+        .action-group-left { display: flex; gap: 10px; }
+        .action-group-right { display: flex; gap: 10px; }
+
+        /* Question Navigation Matrix */
+        .palette-card { padding: 20px; display: flex; flex-direction: column; height: 100%; }
+        .palette-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+            overflow-y: auto;
+            flex: 1;
+            padding-right: 4px;
+            margin-top: 15px;
+        }
+
+        .palette-num {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            border: 1px solid rgba(0,0,0,0.1);
+            transition: all 0.2s ease;
+            color: #fff;
+        }
+        .palette-num:hover { transform: scale(1.08); }
+
+        /* Palette States */
+        .state-current { background-color: var(--color-current) !important; box-shadow: 0 0 8px var(--color-current); }
+        .state-answered { background-color: var(--color-answered) !important; }
+        .state-not-answered { background-color: var(--color-not-answered) !important; }
+        .state-review { background-color: var(--color-review) !important; color: #000 !important; }
+        .state-not-visited { background-color: var(--color-not-visited) !important; }
+
+        /* Settings configuration bar */
+        .config-bar { display: flex; justify-content: space-between; padding: 10px 20px; font-size: 0.85rem; }
+        .config-controls { display: flex; gap: 12px; align-items: center; }
+        .config-controls span { cursor: pointer; padding: 2px 6px; border-radius: 4px; background: rgba(0,0,0,0.2); }
+
+        /* ==========================================
+           5. ANALYTICS & METRIC PERFORMANCE SHEET
+           ========================================== */
+        .result-wrapper {
+            max-width: 1000px;
+            margin: 40px auto;
+            padding: 30px;
+        }
+        .result-header { text-align: center; margin-bottom: 30px; }
+        .metrics-summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        .metric-card {
+            padding: 20px;
+            text-align: center;
+            border-radius: 8px;
+            background: rgba(0,0,0,0.15);
+        }
+        .metric-val { font-size: 1.8rem; font-weight: 700; margin-top: 5px; }
+        
+        .chart-box-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 35px 0;
+        }
+        #result-canvas { max-width: 320px; aspect-ratio: 1; }
+
+        /* Review answers zone formatting */
+        .review-zone { margin-top: 40px; }
+        .review-item { padding: 20px; border-radius: 8px; margin-bottom: 15px; background: rgba(0,0,0,0.1); border-left: 4px solid #64748b; }
+        .review-item.is-correct { border-left-color: #10b981; }
+        .review-item.is-wrong { border-left-color: #ef4444; }
+        .ans-match-line { margin: 8px 0; font-weight: 600; }
+        .text-green { color: #10b981; }
+        .text-red { color: #f87171; }
+        .explanation-text { font-size: 0.9rem; color: var(--text-muted); margin-top: 8px; font-style: italic; }
+
+        /* System Action Overlays */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(8px);
+            z-index: 1000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0; pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        .modal-overlay.active { opacity: 1; pointer-events: auto; }
+        .modal-card { width: 90%; max-width: 450px; padding: 30px; text-align: center; }
+        .modal-card h3 { margin-bottom: 15px; font-size: 1.4rem; }
+        .modal-card p { margin-bottom: 20px; color: var(--text-muted); }
+
+        footer { text-align: center; padding: 20px; color: var(--text-muted); font-size: 0.85rem; border-top: 1px solid var(--glass-border); margin-top: 40px; }
+    </style>
+</head>
+<body>
+
+    <canvas id="particle-canvas"></canvas>
+
+    <!-- SYSTEM ALERTS / SECURITY WARNING MODAL -->
+    <div id="alert-modal" class="modal-overlay">
+        <div class="modal-card glass-card">
+            <h3 id="alert-title" class="text-red">Security Protocol Warning</h3>
+            <p id="alert-msg">Prohibited operations detected. Action logged in active audit session files.</p>
+            <button class="btn btn-primary" onclick="closeAlertModal()">Acknowledge</button>
+        </div>
+    </div>
+
+    <!-- REGISTER/LOGIN SYSTEM CONTAINER -->
+    <div id="login-screen" class="login-wrapper">
+        <div class="login-box glass-card">
+            <h2>NIELIT CCC Computer-Based Examination</h2>
+            <p style="color: var(--text-muted); margin-bottom: 25px;">Applicant Authentication Portal</p>
+            
+            <form id="auth-form" onsubmit="handleAuthentication(event)">
+                <div class="form-group">
+                    <label for="cand-name">Candidate Full Name</label>
+                    <input type="text" id="cand-name" placeholder="Enter Full Name" required autocomplete="off">
+                </div>
+                <div class="form-group">
+                    <label for="cand-roll">Roll Number / Access Token</label>
+                    <input type="text" id="cand-roll" placeholder="Ex: CCC-983274" required autocomplete="off">
+                </div>
+                <div class="form-group">
+                    <label for="exam-course">Course Title</label>
+                    <select id="exam-course">
+                        <option value="Course on Computer Concepts (CCC)">Course on Computer Concepts (CCC)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="exam-session">Target Examination Matrix</label>
+                    <select id="exam-session">
+                        <option value="NIELIT Nationwide Core Evaluation CBT">NIELIT Nationwide Core Evaluation CBT</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Profile Image / Ident Verification</label>
+                    <div class="photo-upload-zone" onclick="document.getElementById('photo-file').click()">
+                        <span id="upload-label">Click here to attach verification photo</span>
+                        <input type="file" id="photo-file" accept="image/*" style="display:none;" onchange="processVerificationPhoto(this)">
+                        <center><img id="photo-preview" alt="Candidate Verification Record"></center>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width:100%; padding:14px;">Authorize and Initialization Exam</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- CORE LIVE EXAM ENVIRONMENT -->
+    <div id="exam-screen" class="exam-container hidden">
+        <div class="left-panel">
+            <div class="top-bar glass-card">
+                <div class="candidate-meta">
+                    <img id="dashboard-avatar" class="candidate-avatar" src="" alt="Active Candidate Identification">
+                    <div>
+                        <div id="dashboard-name" style="font-weight:700;">Loading...</div>
+                        <div id="dashboard-roll" style="font-size:0.8rem; color:var(--text-muted);">Roll: --</div>
+                    </div>
+                </div>
+                <div class="timer-box" id="clock-display">00:00:00</div>
+            </div>
+
+            <div class="question-card glass-card">
+                <div class="question-header">
+                    <span id="question-index-label" style="font-weight:600; color:var(--primary);">Question -- / --</span>
+                    <button class="lang-toggle" onclick="toggleLanguagePerspective()">Change Language / भाषा बदलें</button>
+                </div>
+                
+                <div class="question-body" id="rendered-question-box">
+                    <!-- Standardized active question injections -->
+                </div>
+
+                <div class="options-list" id="rendered-options-box">
+                    <!-- Dynamic interactive alternatives selection -->
+                </div>
+
+                <div class="control-actions">
+                    <div class="action-group-left">
+                        <button class="btn btn-secondary" onclick="navigatePreviousQuestion()">← Back</button>
+                        <button class="btn btn-warning" onclick="flagForReviewState()">Mark for Review</button>
+                        <button class="btn btn-danger" onclick="clearSelectedResponse()">Clear Response</button>
+                    </div>
+                    <div class="action-group-right">
+                        <button class="btn btn-primary" onclick="saveAndNextQuestion()">Save & Next →</button>
+                        <button class="btn btn-success" onclick="triggerManualSubmission()">Submit Examination</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="right-panel">
+            <div class="live-progress-container glass-card">
+                <h4 style="margin-bottom:8px; font-size:0.9rem;">Live Progress Status</h4>
+                <div class="progress-metrics-bar" id="live-progress-juice"></div>
+                <div class="legend-grid">
+                    <div class="legend-item"><div class="legend-indicator" style="background:var(--color-answered)"></div><span>Answered (<b id="lbl-c-ans">0</b>)</span></div>
+                    <div class="legend-item"><div class="legend-indicator" style="background:var(--color-not-answered)"></div><span>Not Ans (<b id="lbl-c-nans">0</b>)</span></div>
+                    <div class="legend-item"><div class="legend-indicator" style="background:var(--color-review)"></div><span>Review (<b id="lbl-c-rev">0</b>)</span></div>
+                    <div class="legend-item"><div class="legend-indicator" style="background:var(--color-not-visited)"></div><span>Not Visited (<b id="lbl-c-nv">0</b>)</span></div>
+                </div>
+            </div>
+
+            <div class="palette-card glass-card">
+                <h4 style="font-size:0.95rem; border-bottom:1px solid var(--glass-border); padding-bottom:6px;">Question Navigation Matrix</h4>
+                <div class="palette-grid" id="navigation-matrix-grid">
+                    <!-- Nav palette squares grid injections -->
+                </div>
+            </div>
+
+            <div class="config-bar glass-card">
+                <div class="config-controls">
+                    <span onclick="adjustTypography(-1)">A-</span>
+                    <span onclick="adjustTypography(1)">A+</span>
+                    <span onclick="toggleThemeSystem()">◑ Mode</span>
+                </div>
+                <div id="violation-tracker-label" style="color:var(--color-not-answered); font-weight:600; font-size:0.8rem;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CORE METRIC REPORT / SUMMARIZED EVALUATION SCREEN -->
+    <div id="result-screen" class="result-wrapper glass-card hidden">
+        <div class="result-header">
+            <h2>Examination Performance Sheet</h2>
+            <p id="result-cand-summary" style="color:var(--text-muted); margin-top:5px;"></p>
+        </div>
+
+        <div class="metrics-summary-grid">
+            <div class="metric-card">Total Items<div class="metric-val" id="m-total">0</div></div>
+            <div class="metric-card">Correct<div class="metric-val text-green" id="m-correct">0</div></div>
+            <div class="metric-card">Incorrect<div class="metric-val text-red" id="m-wrong">0</div></div>
+            <div class="metric-card">Skipped<div class="metric-val" id="m-skipped">0</div></div>
+            <div class="metric-card">Final Score<div class="metric-val text-green" id="m-score">0</div></div>
+            <div class="metric-card">Grade Received<div class="metric-val" id="m-grade">F</div></div>
+        </div>
+
+        <div class="chart-box-container">
+            <canvas id="result-canvas" width="300" height="300"></canvas>
+        </div>
+
+        <div style="text-align:center; margin-bottom:30px; font-size:1.1rem;" id="accuracy-statement-line"></div>
+
+        <div style="display:flex; justify-content:center; gap:15px; margin-bottom:40px;" class="no-print">
+            <button class="btn btn-secondary" onclick="window.print()">Print Transcript</button>
+            <button class="btn btn-primary" onclick="generateCSVReportDownload()">Download CSV Dataset</button>
+            <button class="btn btn-success" onclick="flushStateAndRestartExam()">Restart New Session</button>
+        </div>
+
+        <div class="review-zone">
+            <h3 style="margin-bottom:20px; border-bottom:2px solid var(--glass-border); padding-bottom:8px;">Evaluation Audit Matrix (Review Mode)</h3>
+            <div id="review-items-container"></div>
+        </div>
+    </div>
+
+    <footer>
+        CCC Mock Examination System &copy; 2026. All Rights Reserved. Compiled via community recollection records.
+    </footer>
+
+    <!-- ==========================================
+       6. JAVASCRIPT SYSTEM CONTROLLER ARCHITECTURE
+       ========================================== */ -->
+    <script>
+        /* RAW EXTRACTED QUESTION POOL MATRIX (80 QUESTIONS)[cite: 1, 2] */
+        const QUESTION_POOL = [
+            // --- SET 1: 15 October 2025[cite: 1] ---
+            { qEn: "Which part of the computer controls Input and Output?", qHi: "कंप्यूटर में Input और Output को नियंत्रित करने वाला भाग कौन सा है?", optEn: ["Control Unit", "ALU", "Memory Unit", "Cache"], optHi: ["Control Unit", "ALU", "Memory Unit", "Cache"], correct: 0, cat: "Architecture", diff: "Medium" },
+            { qEn: "Multithreading is related to:", qHi: "Multithreading किससे संबंधित है?", optEn: ["Multiple Users", "Multiple Tasks within a Program", "Multiple Computers", "Multiple Printers"], optHi: ["Multiple Users", "Multiple Tasks within a Program", "Multiple Computers", "Multiple Printers"], correct: 1, cat: "OS", diff: "Hard" },
+            { qEn: "What is the shortcut key for Find & Replace in Writer?", qHi: "LibreOffice Writer में Find & Replace की शॉर्टकट कुंजी क्या है?", optEn: ["Ctrl + R", "Ctrl + H", "Ctrl + F7", "Ctrl + F9"], optHi: ["Ctrl + R", "Ctrl + H", "Ctrl + F7", "Ctrl + F9"], correct: 1, cat: "LibreOffice", diff: "Medium" },
+            { qEn: "What is the use of Freeze Panes in Calc?", qHi: "LibreOffice Calc में Freeze Panes का उपयोग किसलिए होता है?", optEn: ["To Fix Column/Row", "To Lock Cells", "To Set Password", "To Hide Data"], optHi: ["Column/Row को Fix करना", "Cell Lock करना", "Password लगाना", "Data Hide करना"], correct: 0, cat: "LibreOffice", diff: "Medium" },
+            { qEn: "Where is Custom Animation used in Impress?", qHi: "Impress में Custom Animation का प्रयोग कहाँ होता है?", optEn: ["Changing Slide Layout", "Giving Text & Object Effects", "Changing Slide Transition", "Making Tables"], optHi: ["Slide Layout बदलने में", "Text & Object Effects देने में", "Slide Transition बदलने में", "Table बनाने में"], correct: 1, cat: "LibreOffice", diff: "Medium" },
+            { qEn: "What is the full form of ISP?", qHi: "Internet में ISP का फुल फॉर्म क्या है?", optEn: ["Internet Service Provider", "Internal System Protocol", "International Service Point", "Integrated Service Program"], optHi: ["Internet Service Provider", "Internal System Protocol", "International Service Point", "Integrated Service Program"], correct: 0, cat: "Networking", diff: "Easy" },
+            { qEn: "What does Draft mean in Gmail?", qHi: "Gmail में Draft का क्या अर्थ है?", optEn: ["Sent Message", "Deleted Message", "Unsent Saved Message", "Spam Mail"], optHi: ["Sent Message", "Deleted Message", "Unsent Saved Message", "Spam Mail"], correct: 2, cat: "E-Mail", diff: "Easy" },
+            { qEn: "What is the full form of AEPS?", qHi: "AEPS का फुल फॉर्म क्या है?", optEn: ["Aadhaar Enabled Payment System", "Automated Easy Payment Service", "Aadhaar Electronic Payment Software", "Aadhaar E-Process System"], optHi: ["Aadhaar Enabled Payment System", "Automated Easy Payment Service", "Aadhaar Electronic Payment Software", "Aadhaar E-Process System"], correct: 0, cat: "Digital Financial", diff: "Medium" },
+            { qEn: "What is the full form of DoS in Cyber Crime?", qHi: "Cyber Crime में DoS का फुल फॉर्म क्या है?", optEn: ["Denial of Service", "Data on Server", "Disk Operating System", "Direct Online Service"], optHi: ["Denial of Service", "Data on Server", "Disk Operating System", "Direct Online Service"], correct: 0, cat: "Cybersecurity", diff: "Medium" },
+            { qEn: "What is the use of Chatbot in AI?", qHi: "AI में Chatbot का उपयोग किस लिए किया जाता है?", optEn: ["Data Storage", "Customer Interaction Automation", "Computer Programming", "System Booting"], optHi: ["Data Storage", "Customer Interaction Automation", "Computer Programming", "System Booting"], correct: 1, cat: "AI", diff: "Medium" },
+            { qEn: "The processing speed of a computer is measured in:", qHi: "कंप्यूटर की गति को किससे मापा जाता है?", optEn: ["Gigahertz (GHz)", "Megabyte (MB)", "Gigabyte (GB)", "Megapixel (MP)"], optHi: ["Gigahertz (GHz)", "Megabyte (MB)", "Gigabyte (GB)", "Megapixel (MP)"], correct: 0, cat: "Architecture", diff: "Easy" },
+            { qEn: "Batch Operating System is:", qHi: "Batch Operating System किस प्रकार का होता है?", optEn: ["Real Time OS", "Multi User OS", "Single Tasking OS", "Offline Processing OS"], optHi: ["Real Time OS", "Multi User OS", "Single Tasking OS", "Offline Processing OS"], correct: 3, cat: "OS", diff: "Hard" },
+            { qEn: "Shortcut key to view Word Count in Writer is:", qHi: "LibreOffice Writer में Word Count देखने की शॉर्टकट कुंजी है:", optEn: ["Ctrl + W", "Ctrl + Shift + C", "Ctrl + F12", "Ctrl + Shift + G"], optHi: ["Ctrl + W", "Ctrl + Shift + C", "Ctrl + F12", "Ctrl + Shift + G"], correct: 3, cat: "LibreOffice", diff: "Hard" },
+            { qEn: "What is the shortcut key to insert a Cell Comment in Calc?", qHi: "Calc में Cell Comment Insert करने की शॉर्टकट कुंजी क्या है?", optEn: ["Ctrl + Alt + C", "Ctrl + Shift + C", "Alt + C", "Ctrl + C"], optHi: ["Ctrl + Alt + C", "Ctrl + Shift + C", "Alt + C", "Ctrl + C"], correct: 0, cat: "LibreOffice", diff: "Hard" },
+            { qEn: "What is Handout View in Impress used for?", qHi: "Impress में Handout View किसलिए होता है?", optEn: ["Presentation Edit", "Print Layout View", "Slide Show Start", "Animation Add"], optHi: ["Presentation Edit करना", "Print Layout View करना", "Slide Show Start करना", "Animation Add करना"], correct: 1, cat: "LibreOffice", diff: "Medium" },
+            { qEn: "Who invented the Internet?", qHi: "Internet का आविष्कार किसने किया?", optEn: ["Tim Berners-Lee", "Vint Cerf & Robert Kahn", "Bill Gates", "Steve Jobs"], optHi: ["Tim Berners-Lee", "Vint Cerf & Robert Kahn", "Bill Gates", "Steve Jobs"], correct: 1, cat: "Networking", diff: "Medium" },
+            { qEn: "Which is the best way to keep an Email password safe?", qHi: "ई-मेल का पासवर्ड सुरक्षित रखने के लिए कौन सा तरीका सही है?", optEn: ["Create a Strong Password", "Share your Password", "Keep a Simple Password", "Keep the Same Password everywhere"], optHi: ["Strong Password बनाना", "Password Share करना", "Simple Password रखना", "Same Password हर जगह रखना"], correct: 0, cat: "Cybersecurity", diff: "Easy" },
+            { qEn: "What is the full form of RTGS?", qHi: "RTGS का फुल फॉर्म क्या है?", optEn: ["Real Time Gross Settlement", "Real Transfer General System", "Rapid Transfer Gateway System", "Real Transaction General Service"], optHi: ["Real Time Gross Settlement", "Real Transfer General System", "Rapid Transfer Gateway System", "Real Transaction General Service"], correct: 0, cat: "Digital Financial", diff: "Easy" },
+            { qEn: "What does Encryption mean in Cyber Security?", qHi: "Cyber Security में Encryption का मतलब क्या है?", optEn: ["Data Hide", "Convert Data to Secure Code", "Data Delete", "Data Backup"], optHi: ["Data Hide करना", "Data को Secure Code में Convert करना", "Data Delete करना", "Data Backup करना"], correct: 1, cat: "Cybersecurity", diff: "Medium" },
+            { qEn: "What is the base of Deep Learning in AI?", qHi: "AI में Deep Learning का आधार क्या है?", optEn: ["Neural Networks", "Data Tables", "Simple Programs", "Spreadsheets"], optHi: ["Neural Networks", "Data Tables", "Simple Programs", "Spreadsheets"], correct: 0, cat: "AI", diff: "Hard" },
+            { qEn: "Which is an example of Secondary Storage Device?", qHi: "Secondary Storage Device का उदाहरण कौन सा है?", optEn: ["RAM", "Hard Disk", "Cache", "Register"], optHi: ["RAM", "Hard Disk", "Cache", "Register"], correct: 1, cat: "Architecture", diff: "Easy" },
+            { qEn: "Which was the first GUI-based Operating System?", qHi: "GUI आधारित पहला Operating System कौन सा था?", optEn: ["UNIX", "Windows 95", "Mac OS", "MS-DOS"], optHi: ["UNIX", "Windows 95", "Mac OS", "MS-DOS"], correct: 2, cat: "OS", diff: "Medium" },
+            { qEn: "What is the shortcut key to insert Page Break in Writer?", qHi: "LibreOffice Writer में Page Break डालने की शॉर्टकट कुंजी क्या है?", optEn: ["Ctrl + Enter", "Ctrl + Shift + Enter", "Alt + Enter", "Shift + Enter"], optHi: ["Ctrl + Enter", "Ctrl + Shift + Enter", "Alt + Enter", "Shift + Enter"], correct: 0, cat: "LibreOffice", diff: "Medium" },
+            { qEn: "What is the use of MAX function in Calc?", qHi: "Calc में Maximum Function का प्रयोग किसके लिए होता है?", optEn: ["Finding Minimum Value", "Finding Highest Value", "Finding Average Value", "Finding Sum"], optHi: ["Minimum Value निकालने के लिए", "Highest Value निकालने के लिए", "Average Value निकालने के लिए", "Sum निकालने के लिए"], correct: 1, cat: "LibreOffice", diff: "Easy" },
+            { qEn: "What is the shortcut key to End Slide Show in Impress?", qHi: "Impress में Slide Show को End करने की शॉर्टकट कुंजी क्या है?", optEn: ["Esc", "End", "Ctrl + Q", "Shift + Esc"], optHi: ["Esc", "End", "Ctrl + Q", "Shift + Esc"], correct: 0, cat: "LibreOffice", diff: "Easy" },
+            { qEn: "What does 'https' mean in URL?", qHi: "URL में \"https\" का क्या अर्थ है?", optEn: ["Hyper Transfer Text Standard", "Hyper Text Transfer Secure", "Hyperlink Text Secure", "High Transfer Protocol System"], optHi: ["Hyper Transfer Text Standard", "Hyper Text Transfer Secure", "Hyperlink Text Secure", "High Transfer Protocol System"], correct: 1, cat: "Networking", diff: "Easy" },
+            { qEn: "WhatsApp is an example of:", qHi: "WhatsApp किस प्रकार की Application है?", optEn: ["Social Media App", "Messaging App", "Video Sharing App", "Search Engine"], optHi: ["Social Media App", "Messaging App", "Video Sharing App", "Search Engine"], correct: 1, cat: "Social Media", diff: "Easy" },
+            { qEn: "What is the full form of NPCI?", qHi: "NPCI का पूरा नाम क्या है?", optEn: ["National Payment Corporation of India", "National Pay Card India", "New Payment Control of India", "National Processing Center of India"], optHi: ["National Payment Corporation of India", "National Pay Card India", "New Payment Control of India", "National Processing Center of India"], correct: 0, cat: "Digital Financial", diff: "Medium" },
+            { qEn: "What is the use of CAPTCHA in Cyber Security?", qHi: "Cyber Security में CAPTCHA का उपयोग किसलिए होता है?", optEn: ["To Detect Viruses", "To Differentiate Human and Bot", "To Reset Password", "To Backup Data"], optHi: ["Virus Detect करने के लिए", "Human और Bot को अलग करने के लिए", "Password Reset करने के लिए", "Data Backup करने के लिए"], correct: 1, cat: "Cybersecurity", diff: "Medium" },
+            { qEn: "What is Speech Recognition used for in AI?", qHi: "AI में Speech Recognition किस काम आता है?", optEn: ["Text Formatting", "Understanding Human Voice", "Computer Programming", "Image Creation"], optHi: ["Text Formatting", "Human Voice को समझना", "Computer Programming", "Image Creation"], correct: 1, cat: "AI", diff: "Medium" },
+            { qEn: "What is the smallest fastest memory unit in a computer?", qHi: "Computer के सबसे छोटे तेज़ Memory Unit को क्या कहते हैं?", optEn: ["RAM", "Cache", "Register", "Hard Disk"], optHi: ["RAM", "Cache", "Register", "Hard Disk"], correct: 2, cat: "Architecture", diff: "Hard" },
+            { qEn: "What type of Operating System is Linux?", qHi: "Linux किस प्रकार का Operating System है?", optEn: ["Proprietary", "Open Source", "Paid Only", "Mobile Only"], optHi: ["Proprietary", "Open Source", "Paid Only", "Mobile Only"], correct: 1, cat: "OS", diff: "Easy" },
+            { qEn: "What is the shortcut key for Superscript in Writer?", qHi: "LibreOffice Writer में Superscript का शॉर्टकट क्या है?", optEn: ["Ctrl + =", "Ctrl + Shift + P", "Ctrl + Shift + +", "Alt + P"], optHi: ["Ctrl + =", "Ctrl + Shift + P", "Ctrl + Shift + +", "Alt + P"], correct: 2, cat: "LibreOffice", diff: "Hard" },
+            { qEn: "What is the use of SUM function in Calc?", qHi: "Calc में SUM Function का प्रयोग किस लिए होता है?", optEn: ["Multiply Values", "Add Values", "Divide Values", "Average Values"], optHi: ["Multiply Values", "Add Values", "Divide Values", "Average Values"], correct: 1, cat: "LibreOffice", diff: "Easy" },
+            { qEn: "What is the purpose of Notes Pane in Impress?", qHi: "Impress में Notes Pane का उपयोग किसलिए होता है?", optEn: ["Change Slide Order", "Add Speaker Notes", "Change Background Design", "Control Transition"], optHi: ["Slide Order Change करना", "Speaker Notes Add करना", "Background Design Change करना", "Transition Control करना"], correct: 1, cat: "LibreOffice", diff: "Medium" },
+            { qEn: "What is the main function of a Modem?", qHi: "Modem का मुख्य कार्य क्या है?", optEn: ["Encrypt Data", "Convert Digital and Analog Signals", "Detect Viruses", "Take Backup"], optHi: ["Data Encrypt करना", "Digital और Analog Signal Convert करना", "Virus Detect करना", "Backup लेना"], correct: 1, cat: "Networking", diff: "Medium" },
+            { qEn: "Instagram is a:", qHi: "Instagram किस प्रकार का Platform है?", optEn: ["Video Streaming Site", "Photo & Video Sharing App", "Professional Networking Site", "News Portal"], optHi: ["Video Streaming Site", "Photo & Video Sharing App", "Professional Networking Site", "News Portal"], correct: 1, cat: "Social Media", diff: "Easy" },
+            { qEn: "Net Banking is also known as:", qHi: "Net Banking को और किस नाम से जाना जाता है?", optEn: ["Online Banking", "Digital Payment", "Mobile Payment", "Direct Transfer"], optHi: ["Online Banking", "Digital Payment", "Mobile Payment", "Direct Transfer"], correct: 0, cat: "Digital Financial", diff: "Easy" },
+            { qEn: "Why is Two-Factor Authentication used in Cyber Security?", qHi: "Cyber Security में Two-Factor Authentication का उपयोग क्यों किया जाता है?", optEn: ["For Fast Login", "To Provide Extra Security Layer", "To Compress Data", "To Share Files"], optHi: ["Fast Login के लिए", "Extra Security Layer Provide करने के लिए", "Data Compress करने के लिए", "File Share करने के लिए"], correct: 1, cat: "Cybersecurity", diff: "Easy" },
+            { qEn: "What is the use of Turing Test in AI?", qHi: "AI में Turing Test का उपयोग किस लिए किया जाता है?", optEn: ["To Measure Computer Memory", "To Check Computer Speed", "To Measure Machine Intelligence", "To Do Computer Programming"], optHi: ["Computer Memory मापने के लिए", "Computer Speed चेक करने के लिए", "Machine Intelligence मापने के लिए", "Computer Programming करने के लिए"], correct: 2, cat: "AI", diff: "Hard" },
+
+            // --- SET 2: 1 September 2025[cite: 2] ---
+            { qEn: "What is the shortcut key for Save As in LibreOffice?", qHi: "लिब्रे ऑफिस में Save As की शॉर्टकट कुंजी क्या होती है?", optEn: ["Ctrl + S", "Ctrl + Shift + S", "Ctrl + F12", "Shift + F12"], optHi: ["Ctrl + S", "Ctrl + Shift + S", "Ctrl + F12", "Shift + F12"], correct: 1, cat: "LibreOffice", diff: "Easy" },
+            { qEn: "CPU is known as the ________ of the computer.", qHi: "CPU को कंप्यूटर का क्या कहा जाता है?", optEn: ["Brain", "Heart", "Memory", "Input"], optHi: ["Brain", "Heart", "Memory", "Input"], correct: 0, cat: "Architecture", diff: "Easy" },
+            { qEn: "What is the main function of the Operating System?", qHi: "Operating System का मुख्य कार्य क्या है?", optEn: ["Run Games", "Provide an interface between Hardware and Software", "Only run Internet", "Delete Data"], optHi: ["Games चलाना", "Hardware और Software के बीच Interface प्रदान करना", "केवल Internet चलाना", "Data Delete करना"], correct: 1, cat: "OS", diff: "Medium" },
+            { qEn: "Which symbol is used to start a formula in LibreOffice Calc?", qHi: "LibreOffice Calc में Formula शुरू करने के लिए कौन सा Symbol प्रयोग होता है?", optEn: ["$", "=", "#", "@"], optHi: ["$", "=", "#", "@"], correct: 1, cat: "LibreOffice", diff: "Easy" },
+            { qEn: "What is the shortcut key to insert a new slide in LibreOffice Impress?", qHi: "LibreOffice Impress में नई Slide जोड़ने की शॉर्टकट कुंजी क्या है?", optEn: ["Ctrl + N", "Ctrl + M", "Ctrl + Shift + N", "Alt + N"], optHi: ["Ctrl + N", "Ctrl + M", "Ctrl + Shift + N", "Alt + N"], correct: 1, cat: "LibreOffice", diff: "Medium" },
+            { qEn: "What is the full form of WWW?", qHi: "WWW का पूरा नाम क्या है?", optEn: ["World Wide Web", "World Web Wide", "Wide World Web", "Web World Wide"], optHi: ["World Wide Web", "World Web Wide", "Wide World Web", "Web World Wide"], correct: 0, cat: "Networking", diff: "Easy" },
+            { qEn: "What does CC mean in Email?", qHi: "ई-मेल में CC का अर्थ क्या होता है?", optEn: ["Carbon Copy", "Central Copy", "Clear Copy", "Copy Communication"], optHi: ["Carbon Copy", "Central Copy", "Clear Copy", "Copy Communication"], correct: 0, cat: "E-Mail", diff: "Easy" },
+            { qEn: "What is the full form of UPI?", qHi: "UPI का पूरा नाम क्या है?", optEn: ["Unified Payment Interface", "Unique Payment Identity", "Universal Pay Income", "User Payment Info"], optHi: ["Unified Payment Interface", "Unique Payment Identity", "Universal Pay Income", "User Payment Info"], correct: 0, cat: "Digital Financial", diff: "Easy" },
+            { qEn: "Phishing attack is related to:", qHi: "Phishing attack किससे सम्बंधित है?", optEn: ["Fake Emails & Websites", "Computer Hardware", "Printer Error", "Software Update"], optHi: ["Fake Emails & Websites", "Computer Hardware", "Printer Error", "Software Update"], correct: 0, cat: "Cybersecurity", diff: "Medium" },
+            { qEn: "What is the full form of AI?", qHi: "AI का फुल फॉर्म क्या है?", optEn: ["Artificial Internet", "Advanced Intelligence", "Artificial Intelligence", "Automated Interface"], optHi: ["Artificial Internet", "Advanced Intelligence", "Artificial Intelligence", "Automated Interface"], correct: 2, cat: "AI", diff: "Easy" },
+            { qEn: "Which of the following is an input device?", qHi: "कंप्यूटर में Input Device का उदाहरण कौन सा है?", optEn: ["Monitor", "Printer", "Keyboard", "Speaker"], optHi: ["Monitor", "Printer", "Keyboard", "Speaker"], correct: 2, cat: "Architecture", diff: "Easy" },
+            { qEn: "An example of an Open Source Operating System is:", qHi: "Open Source Operating System का उदाहरण है:", optEn: ["Windows", "Linux", "MacOS", "MS-DOS"], optHi: ["Windows", "Linux", "MacOS", "MS-DOS"], correct: 1, cat: "OS", diff: "Easy" },
+            { qEn: "What is the shortcut key for Bold in LibreOffice Writer?", qHi: "LibreOffice Writer में Bold करने की शॉर्टकट कुंजी क्या है?", optEn: ["Ctrl + I", "Ctrl + B", "Ctrl + U", "Ctrl + D"], optHi: ["Ctrl + I", "Ctrl + B", "Ctrl + U", "Ctrl + D"], correct: 1, cat: "LibreOffice", diff: "Easy" },
+            { qEn: "A cell address in LibreOffice Calc consists of:", qHi: "LibreOffice Calc में Cell Address किससे बनता है?", optEn: ["Row + Row", "Column + Column", "Row + Column", "Formula + Function"], optHi: ["Row + Row", "Column + Column", "Row + Column", "Formula + Function"], correct: 2, cat: "LibreOffice", diff: "Medium" },
+            { qEn: "What is the shortcut key to start Slide Show in Presentation?", qHi: "Presentation में Slide Show शुरू करने की शॉर्टकट कुंजी क्या है?", optEn: ["F5", "Ctrl + S", "Shift + F5", "F9"], optHi: ["F5", "Ctrl + S", "Shift + F5", "F9"], correct: 0, cat: "LibreOffice", diff: "Easy" },
+            { qEn: "Who is known as the father of the Internet?", qHi: "इंटरनेट का जनक किसे कहा जाता है?", optEn: ["Charles Babbage", "Vint Cerf", "Tim Berners-Lee", "Bill Gates"], optHi: ["Charles Babbage", "Vint Cerf", "Tim Berners-Lee", "Bill Gates"], correct: 1, cat: "Networking", diff: "Medium" },
+            { qEn: "What does BCC mean in Email?", qHi: "ई-मेल में BCC का अर्थ क्या है?", optEn: ["Blind Carbon Copy", "Best Copy Communication", "Basic Copy Carbon", "Broad Copy Channel"], optHi: ["Blind Carbon Copy", "Best Copy Communication", "Basic Copy Carbon", "Broad Copy Channel"], correct: 0, cat: "E-Mail", diff: "Easy" },
+            { qEn: "What is the full form of NEFT?", qHi: "NEFT का पूरा नाम क्या है?", optEn: ["National Electronic Fund Transfer", "New Electronic Fund Transaction", "Net Easy Fund Transfer", "National Easy Fund Transaction"], optHi: ["National Electronic Fund Transfer", "New Electronic Fund Transaction", "Net Easy Fund Transfer", "National Easy Fund Transaction"], correct: 0, cat: "Digital Financial", diff: "Easy" },
+            { qEn: "What is the purpose of Malware?", qHi: "Malware का उद्देश्य क्या होता है?", optEn: ["Increase Computer Speed", "Protect Computer", "Harm Computer", "Save Files"], optHi: ["Computer Speed बढ़ाना", "Computer Protect करना", "Computer को नुकसान पहुँचाना", "Files Save करना"], correct: 2, cat: "Cybersecurity", diff: "Easy" },
+            { qEn: "Machine Learning is related to:", qHi: "Machine Learning किससे सम्बंधित है?", optEn: ["Hardware Designing", "Data & Algorithms", "Computer Games", "Printing Technology"], optHi: ["Hardware Designing", "Data & Algorithms", "Computer Games", "Printing Technology"], correct: 1, cat: "AI", diff: "Medium" },
+            { qEn: "What is the smallest unit of memory in a computer?", qHi: "कंप्यूटर की सबसे छोटी मेमोरी इकाई क्या है?", optEn: ["Bit", "Byte", "KB", "MB"], optHi: ["Bit", "Byte", "KB", "MB"], correct: 0, cat: "Architecture", diff: "Easy" },
+            { qEn: "Where is a Real-Time Operating System used?", qHi: "Real Time Operating System कहाँ प्रयोग होता है?", optEn: ["Mobile Gaming", "Embedded Systems", "Video Editing", "Web Browsing"], optHi: ["Mobile Gaming", "Embedded Systems", "Video Editing", "Web Browsing"], correct: 1, cat: "OS", diff: "Hard" },
+            { qEn: "Shortcut key for aligning paragraph in LibreOffice Writer is:", qHi: "LibreOffice Writer में Paragraph Align करने की शॉर्टकट कुंजी है:", optEn: ["Ctrl + E", "Ctrl + R", "Ctrl + L", "All of the above"], optHi: ["Ctrl + E", "Ctrl + R", "Ctrl + L", "All of the above"], correct: 3, cat: "LibreOffice", diff: "Medium" },
+            { qEn: "What is the shortcut key for AutoSum in LibreOffice Calc?", qHi: "LibreOffice Calc में AutoSum का शॉर्टकट क्या है?", optEn: ["Alt + =", "Shift + =", "Ctrl + Shift + T", "Ctrl + ="], optHi: ["Alt + =", "Shift + =", "Ctrl + Shift + T", "Ctrl + ="], correct: 0, cat: "LibreOffice", diff: "Hard" },
+            { qEn: "What is used to duplicate a slide in Impress?", qHi: "LibreOffice Impress में Slide Duplicate करने के लिए क्या प्रयोग होता है?", optEn: ["Ctrl+C & Ctrl+V", "Insert -> Duplicate Slide", "Right Click -> Duplicate Slide", "All of the above"], optHi: ["Ctrl+C & Ctrl+V", "Insert -> Duplicate Slide", "Right Click -> Duplicate Slide", "All of the above"], correct: 3, cat: "LibreOffice", diff: "Medium" },
+            { qEn: "Which domain extension indicates a government website?", qHi: "Domain Name के बाद कौन सा extension Government Website को दर्शाता है?", optEn: [".org", ".gov", ".com", ".edu"], optHi: [".org", ".gov", ".com", ".edu"], correct: 1, cat: "Networking", diff: "Easy" },
+            { qEn: "Which of the following is an example of Social Networking Site?", qHi: "Social Networking Site का उदाहरण कौन सा है?", optEn: ["Facebook", "WhatsApp", "Instagram", "All of the above"], optHi: ["Facebook", "WhatsApp", "Instagram", "All of the above"], correct: 3, cat: "Social Media", diff: "Easy" },
+            { qEn: "An example of Digital Wallet is:", qHi: "Digital Wallet का उदाहरण है:", optEn: ["Paytm", "PhonePe", "Google Pay", "All of the above"], optHi: ["Paytm", "PhonePe", "Google Pay", "All of the above"], correct: 3, cat: "Digital Financial", diff: "Easy" },
+            { qEn: "What is the main purpose of a Firewall?", qHi: "Firewall का मुख्य उद्देश्य क्या है?", optEn: ["Increase Internet Speed", "Scan Virus", "Prevent Unauthorized Access", "Backup Data"], optHi: ["Internet Speed बढ़ाना", "Virus Scan करना", "Unauthorized Access रोकना", "Data Backup करना"], correct: 2, cat: "Cybersecurity", diff: "Medium" },
+            { qEn: "Robotics is based on:", qHi: "Robotics किस Technology पर आधारित है?", optEn: ["Mechanical Engineering", "Artificial Intelligence", "Electrical Engineering", "All of the above"], optHi: ["Mechanical Engineering", "Artificial Intelligence", "Electrical Engineering", "All of the above"], correct: 3, cat: "AI", diff: "Medium" },
+            { qEn: "Who is called the Father of Computer?", qHi: "कंप्यूटर के Father किसे कहा जाता है?", optEn: ["Charles Babbage", "Bill Gates", "Steve Jobs", "Alan Turing"], optHi: ["Charles Babbage", "Bill Gates", "Steve Jobs", "Alan Turing"], correct: 0, cat: "Architecture", diff: "Easy" },
+            { qEn: "What is the full form of GUI?", qHi: "GUI का पूरा नाम क्या है?", optEn: ["Graphical User Interface", "General User Information", "Global User Internet", "Graphical Utility Interaction"], optHi: ["Graphical User Interface", "General User Information", "Global User Internet", "Graphical Utility Interaction"], correct: 0, cat: "OS", diff: "Easy" },
+            { qEn: "What is the shortcut key for Spell Check in Writer?", qHi: "LibreOffice Writer में Spell Check की शॉर्टकट कुंजी क्या है?", optEn: ["F5", "F7", "Shift + F7", "Alt + F7"], optHi: ["F5", "F7", "Shift + F7", "Alt + F7"], correct: 1, cat: "LibreOffice", diff: "Medium" },
+            { qEn: "How many sheets are there in a workbook by default in LibreOffice Calc?", qHi: "LibreOffice Calc में Workbook में कितनी Sheets होती हैं (by default)?", optEn: ["1", "3", "5", "10"], optHi: ["1", "3", "5", "10"], correct: 1, cat: "LibreOffice", diff: "Medium" },
+            { qEn: "Where is the option to change Slide Layout in Presentation?", qHi: "Presentation में Slide Layout बदलने का विकल्प कहाँ होता है?", optEn: ["Format Menu", "Insert Menu", "Slide Pane", "Tools Menu"], optHi: ["Format Menu", "Insert Menu", "Slide Pane", "Tools Menu"], correct: 0, cat: "LibreOffice", diff: "Medium" },
+            { qEn: "What is required to use the Internet?", qHi: "Internet का उपयोग करने के लिए क्या आवश्यक है?", optEn: ["Browser", "Modem", "ISP", "All of the above"], optHi: ["Browser", "Modem", "ISP", "All of the above"], correct: 3, cat: "Networking", diff: "Easy" },
+            { qEn: "What does @ mean in an Email ID?", qHi: "ई-मेल ID में @ (at the rate) का क्या अर्थ होता है?", optEn: ["Location separator", "Symbol of password", "Indicates Website", "None of these"], optHi: ["Location separator", "Symbol of password", "Indicates Website", "None of these"], correct: 0, cat: "E-Mail", diff: "Easy" },
+            { qEn: "What is used to make Digital Payment secure?", qHi: "Digital Payment सुरक्षित बनाने के लिए क्या प्रयोग होता है?", optEn: ["OTP", "PIN", "Password", "All of the above"], optHi: ["OTP", "PIN", "Password", "All of the above"], correct: 3, cat: "Digital Financial", diff: "Easy" },
+            { qEn: "Ransomware is a type of:", qHi: "Ransomware किस प्रकार का Cyber Threat है?", optEn: ["Malware", "Antivirus", "Firewall", "Backup Software"], optHi: ["Malware", "Antivirus", "Firewall", "Backup Software"], correct: 0, cat: "Cybersecurity", diff: "Medium" },
+            { qEn: "What is the full form of NLP in AI?", qHi: "AI में NLP का पूरा नाम क्या है?", optEn: ["Natural Logic Processing", "Natural Language Processing", "Neural Learning Program", "Network Logic Protocol"], optHi: ["Natural Logic Processing", "Natural Language Processing", "Neural Learning Program", "Network Logic Protocol"], correct: 1, cat: "AI", diff: "Hard" }
+        ];
+
+        /* EXAM STATE CONTROLLER */
+        let state = {
+            candidate: { name: "", roll: "", photo: "" },
+            questions: [], 
+            currentIdx: 0,
+            answers: {}, 
+            states: {}, 
+            timeLeft: 3600, 
+            violations: 0,
+            currentLanguage: 'En', 
+            examSubmitted: false
+        };
+
+        const VIOLATION_LIMIT = 5;
+        let countdownTimer = null;
+        let performanceMetrics = {};
+
+        /* ==========================================
+           7. INITIALIZATION & STORAGE STATE RESTORE
+           ========================================== */
+        window.addEventListener('DOMContentLoaded', () => {
+            initializeDynamicParticleCanvas();
+            attachSecurityIntegrityListeners();
+            
+            if (localStorage.getItem('ccc_exam_session_active') === 'true') {
+                restoreActiveExamSessionState();
+            }
+        });
+
+        function shuffleArray(arr) {
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        function buildExamQuestionsStructure() {
+            let processed = QUESTION_POOL.map((q, origIdx) => {
+                let optionsMapping = [0, 1, 2, 3];
+                shuffleArray(optionsMapping);
+                
+                let shuffledOptEn = optionsMapping.map(i => q.optEn[i]);
+                let shuffledOptHi = optionsMapping.map(i => q.optHi[i]);
+                let newCorrectIndex = optionsMapping.indexOf(q.correct);
+
+                return {
+                    id: origIdx,
+                    qEn: q.qEn,
+                    qHi: q.qHi,
+                    optionsEn: shuffledOptEn,
+                    optionsHi: shuffledOptHi,
+                    correct: newCorrectIndex,
+                    category: q.cat,
+                    difficulty: q.diff
+                };
+            });
+            return shuffleArray(processed);
+        }
+
+        /* ==========================================
+           8. REGISTRATION & PHOTO BASE64 EXTRACTION
+           ========================================== */
+        function processVerificationPhoto(input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const preview = document.getElementById('photo-preview');
+                    preview.src = e.target.result;
+                    preview.style.display = 'block';
+                    document.getElementById('upload-label').style.display = 'none';
+                    state.candidate.photo = e.target.result;
+                }
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function handleAuthentication(e) {
+            e.preventDefault();
+            const name = document.getElementById('cand-name').value.trim();
+            const roll = document.getElementById('cand-roll').value.trim();
+            
+            if (!name || !roll) return alert("Verify core credential assertions.");
+            if (!state.candidate.photo) {
+                alert("Identity validation profile asset required.");
+                return;
+            }
+
+            state.candidate.name = name;
+            state.candidate.roll = roll;
+            state.questions = buildExamQuestionsStructure();
+            state.currentIdx = 0;
+            state.timeLeft = 3600;
+            state.violations = 0;
+            state.answers = {};
+            state.states = {};
+            
+            state.questions.forEach((_, i) => { state.states[i] = 'state-not-visited'; });
+            state.states[0] = 'state-current';
+
+            localStorage.setItem('ccc_exam_session_active', 'true');
+            saveCurrentExamStateToStorage();
+            
+            launchExamInterfaceView();
+            requestFullscreenMatrix();
+        }
+
+        /* ==========================================
+           9. CORE SESSION INTERFACE SYNCHRONIZATION
+           ========================================== */
+        function launchExamInterfaceView() {
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('exam-screen').classList.remove('hidden');
+            
+            document.getElementById('dashboard-name').innerText = state.candidate.name;
+            document.getElementById('dashboard-roll').innerText = `Roll: ${state.candidate.roll}`;
+            document.getElementById('dashboard-avatar').src = state.candidate.photo;
+
+            renderQuestionContext();
+            generateNavigationPaletteGrid();
+            recalculateMetricsProgressOverview();
+            startCountdownTimerMechanism();
+        }
+
+        function saveCurrentExamStateToStorage() {
+            if(state.examSubmitted) return;
+            localStorage.setItem('ccc_state_snap', JSON.stringify({
+                candidate: state.candidate,
+                questions: state.questions,
+                currentIdx: state.currentIdx,
+                answers: state.answers,
+                states: state.states,
+                timeLeft: state.timeLeft,
+                violations: state.violations,
+                currentLanguage: state.currentLanguage
+            }));
+        }
+
+        function restoreActiveExamSessionState() {
+            try {
+                const snap = JSON.parse(localStorage.getItem('ccc_state_snap'));
+                if (snap) {
+                    state.candidate = snap.candidate;
+                    state.questions = snap.questions;
+                    state.currentIdx = snap.currentIdx;
+                    state.answers = snap.answers;
+                    state.states = snap.states;
+                    state.timeLeft = snap.timeLeft;
+                    state.violations = snap.violations;
+                    state.currentLanguage = snap.currentLanguage || 'En';
+                    
+                    document.getElementById('violation-tracker-label').innerText = state.violations > 0 ? `Violations: ${state.violations}/${VIOLATION_LIMIT}` : '';
+                    launchExamInterfaceView();
+                }
+            } catch(e) {
+                console.error("Session re-instantiation error.", e);
+                flushStateAndRestartExam();
+            }
+        }
+
+        /* ==========================================
+           10. ENGINE RENDER & OPTION INTERACTION
+           ========================================== */
+        function renderQuestionContext() {
+            const q = state.questions[state.currentIdx];
+            document.getElementById('question-index-label').innerText = `Question ${state.currentIdx + 1} of ${state.questions.length}`;
+            
+            const activeEn = state.currentLanguage === 'En' ? 'active-lang' : '';
+            const activeHi = state.currentLanguage === 'Hi' ? 'active-lang' : '';
+
+            let html = `
+                <div class="lang-section ${activeEn}">
+                    <p><b>[${q.category} | ${q.difficulty}]</b> ${q.qEn}</p>
+                </div>
+                <div class="lang-section ${activeHi}">
+                    <p><b>[${q.category} | ${q.difficulty}]</b> ${q.qHi}</p>
+                </div>
+            `;
+            document.getElementById('rendered-question-box').innerHTML = html;
+
+            let optHtml = '';
+            const optionsCount = q.optionsEn.length;
+            for(let i=0; i<optionsCount; i++) {
+                const selectedClass = state.answers[state.currentIdx] === i ? 'selected' : '';
+                const checkedAttr = state.answers[state.currentIdx] === i ? 'checked' : '';
+                
+                optHtml += `
+                    <div class="option-container ${selectedClass}" onclick="selectAnswerAlternative(${i})">
+                        <input type="radio" name="cbt-opt" class="option-radio" value="${i}" ${checkedAttr} onclick="event.stopPropagation(); selectAnswerAlternative(${i});">
+                        <div>
+                            <div class="lang-section ${activeEn}">${q.optionsEn[i]}</div>
+                            <div class="lang-section ${activeHi}">${q.optionsHi[i]}</div>
+                        </div>
+                    </div>
+                `;
+            }
+            document.getElementById('rendered-options-box').innerHTML = optHtml;
+        }
+
+        function selectAnswerAlternative(optIdx) {
+            if(state.examSubmitted) return;
+            state.answers[state.currentIdx] = optIdx;
+            
+            if(state.states[state.currentIdx] !== 'state-review') {
+                state.states[state.currentIdx] = 'state-answered';
+            }
+            
+            renderQuestionContext();
+            updatePaletteNodeStyle(state.currentIdx);
+            recalculateMetricsProgressOverview();
+            saveCurrentExamStateToStorage();
+        }
+
+        function generateNavigationPaletteGrid() {
+            const container = document.getElementById('navigation-matrix-grid');
+            container.innerHTML = state.questions.map((_, i) => {
+                let stateClass = state.states[i] || 'state-not-visited';
+                if(i === state.currentIdx) stateClass = 'state-current';
+                return `<div class="palette-num ${stateClass}" id="pal-node-${i}" onclick="jumpToSpecificQuestion(${i})">${i+1}</div>`;
+            }).join('');
+        }
+
+        function updatePaletteNodeStyle(idx) {
+            const node = document.getElementById(`pal-node-${idx}`);
+            if(!node) return;
+            node.className = 'palette-num';
+            if(idx === state.currentIdx) {
+                node.classList.add('state-current');
+            } else {
+                node.classList.add(state.states[idx]);
+            }
+        }
+
+        function jumpToSpecificQuestion(targetIdx) {
+            if(targetIdx < 0 || targetIdx >= state.questions.length) return;
+            
+            const internalPreviousIdx = state.currentIdx;
+            if(state.states[internalPreviousIdx] === 'state-current') {
+                state.states[internalPreviousIdx] = state.answers[internalPreviousIdx] !== undefined ? 'state-answered' : 'state-not-answered';
+            }
+            
+            state.currentIdx = targetIdx;
+            if(state.states[targetIdx] === 'state-not-visited') {
+                state.states[targetIdx] = 'state-not-answered';
+            }
+            
+            updatePaletteNodeStyle(internalPreviousIdx);
+            updatePaletteNodeStyle(targetIdx);
+            renderQuestionContext();
+            recalculateMetricsProgressOverview();
+            saveCurrentExamStateToStorage();
+        }
+
+        /* ==========================================
+           11. ACTION BAR CAPABILITIES
+           ========================================== */
+        function saveAndNextQuestion() {
+            if(state.answers[state.currentIdx] === undefined && state.states[state.currentIdx] !== 'state-review') {
+                state.states[state.currentIdx] = 'state-not-answered';
+            } else if(state.answers[state.currentIdx] !== undefined && state.states[state.currentIdx] !== 'state-review') {
+                state.states[state.currentIdx] = 'state-answered';
+            }
+            
+            if(state.currentIdx < state.questions.length - 1) {
+                jumpToSpecificQuestion(state.currentIdx + 1);
+            } else {
+                saveCurrentExamStateToStorage();
+                alert("Final structural element loaded. Verify allocations before running submission.");
+            }
+        }
+
+        function navigatePreviousQuestion() {
+            if(state.currentIdx > 0) {
+                jumpToSpecificQuestion(state.currentIdx - 1);
+            }
+        }
+
+        function flagForReviewState() {
+            state.states[state.currentIdx] = 'state-review';
+            saveAndNextQuestion();
+        }
+
+        function clearSelectedResponse() {
+            delete state.answers[state.currentIdx];
+            state.states[state.currentIdx] = 'state-not-answered';
+            renderQuestionContext();
+            updatePaletteNodeStyle(state.currentIdx);
+            recalculateMetricsProgressOverview();
+            saveCurrentExamStateToStorage();
+        }
+
+        function toggleLanguagePerspective() {
+            state.currentLanguage = state.currentLanguage === 'En' ? 'Hi' : 'En';
+            renderQuestionContext();
+        }
+
+        /* ==========================================
+           12. LIVE METRIC COUNTDOWN & PROGRESS JUICE
+           ========================================== */
+        function startCountdownTimerMechanism() {
+            clearInterval(countdownTimer);
+            countdownTimer = setInterval(() => {
+                state.timeLeft--;
+                if(state.timeLeft <= 0) {
+                    state.timeLeft = 0;
+                    clearInterval(countdownTimer);
+                    executeFinalExamSubmission();
+                    showAlertModal("Time Allocation Terminated", "System clock reached zero threshold limit. Submission executed automatically.");
+                }
+                
+                const hrs = Math.floor(state.timeLeft / 3600).toString().padStart(2, '0');
+                const mins = Math.floor((state.timeLeft % 3600) / 60).toString().padStart(2, '0');
+                const secs = (state.timeLeft % 60).toString().padStart(2, '0');
+                document.getElementById('clock-display').innerText = `${hrs}:${mins}:${secs}`;
+                
+                if(state.timeLeft % 10 === 0) saveCurrentExamStateToStorage();
+            }, 1000);
+        }
+
+        function recalculateMetricsProgressOverview() {
+            let counts = { answered: 0, notAnswered: 0, review: 0, notVisited: 0 };
+            
+            state.questions.forEach((_, i) => {
+                let st = state.states[i];
+                if(i === state.currentIdx) {
+                    st = state.answers[i] !== undefined ? 'state-answered' : 'state-not-answered';
+                }
+                if(state.states[i] === 'state-review') st = 'state-review';
+
+                if(st === 'state-answered') counts.answered++;
+                else if(st === 'state-not-answered') counts.notAnswered++;
+                else if(st === 'state-review') counts.review++;
+                else counts.notVisited++;
+            });
+
+            document.getElementById('lbl-c-ans').innerText = counts.answered;
+            document.getElementById('lbl-c-nans').innerText = counts.notAnswered;
+            document.getElementById('lbl-c-rev').innerText = counts.review;
+            document.getElementById('lbl-c-nv').innerText = counts.notVisited;
+
+            const total = state.questions.length;
+            const pAns = (counts.answered / total) * 100;
+            const pNans = (counts.notAnswered / total) * 100;
+            const pRev = (counts.review / total) * 100;
+            const pNv = (counts.notVisited / total) * 100;
+
+            document.getElementById('live-progress-juice').innerHTML = `
+                <div class="progress-segment" style="width: ${pAns}%; background: var(--color-answered);"></div>
+                <div class="progress-segment" style="width: ${pNans}%; background: var(--color-not-answered);"></div>
+                <div class="progress-segment" style="width: ${pRev}%; background: var(--color-review);"></div>
+                <div class="progress-segment" style="width: ${pNv}%; background: var(--color-not-visited);"></div>
+            `;
+        }
+
+        /* ==========================================
+           13. TRANSCRIPT GENERATION & EVALUATION ARCHITECTURE
+           ========================================== */
+        function triggerManualSubmission() {
+            if(confirm("Confirm transactional structural analysis submit authorization?")) {
+                executeFinalExamSubmission();
+            }
+        }
+
+        function executeFinalExamSubmission() {
+            state.examSubmitted = true;
+            clearInterval(countdownTimer);
+            localStorage.setItem('ccc_exam_session_active', 'false');
+            localStorage.removeItem('ccc_state_snap');
+
+            document.getElementById('exam-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+
+            processExamTranscriptEvaluation();
+        }
+
+        function processExamTranscriptEvaluation() {
+            let correct = 0, wrong = 0, skipped = 0;
+            
+            state.questions.forEach((q, i) => {
+                const ans = state.answers[i];
+                if(ans === undefined) skipped++;
+                else if(ans === q.correct) correct++;
+                else wrong++;
+            });
+
+            const total = state.questions.length;
+            const scorePercent = Math.round((correct / total) * 100);
+            
+            let grade = 'F';
+            if(scorePercent >= 85) grade = 'S';
+            else if(scorePercent >= 75) grade = 'A';
+            else if(scorePercent >= 65) grade = 'B';
+            else if(scorePercent >= 55) grade = 'C';
+            else if(scorePercent >= 50) grade = 'D';
+
+            performanceMetrics = {
+                total, correct, wrong, skipped, scorePercent, grade,
+                timeTaken: 3600 - state.timeLeft
+            };
+
+            document.getElementById('result-cand-summary').innerText = `Candidate: ${state.candidate.name} | Roll Reference: ${state.candidate.roll}`;
+            document.getElementById('m-total').innerText = total;
+            document.getElementById('m-correct').innerText = correct;
+            document.getElementById('m-wrong').innerText = wrong;
+            document.getElementById('m-skipped').innerText = skipped;
+            document.getElementById('m-score').innerText = `${correct} / ${total}`;
+            document.getElementById('m-grade').innerText = grade;
+            document.getElementById('m-grade').style.color = grade === 'F' ? '#ef4444' : '#10b981';
+
+            const formattedTime = formatTimeIntervalString(performanceMetrics.timeTaken);
+            document.getElementById('accuracy-statement-line').innerHTML = `
+                Session Duration: <b>${formattedTime}</b> | Accuracy Index: <b>${correct + wrong > 0 ? Math.round((correct/(correct+wrong))*100) : 0}%</b>
+            `;
+
+            renderCanvasPieChartDistribution(correct, wrong, skipped);
+            generateReviewAuditMarkup();
+        }
+
+        function formatTimeIntervalString(secNum) {
+            const h = Math.floor(secNum / 3600).toString().padStart(2, '0');
+            const m = Math.floor((secNum % 3600) / 60).toString().padStart(2, '0');
+            const s = (secNum % 60).toString().padStart(2, '0');
+            return `${h}:${m}:${s}`;
+        }
+
+        function renderCanvasPieChartDistribution(c, w, s) {
+            const canvas = document.getElementById('result-canvas');
+            if(!canvas) return;
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, 300, 300);
+
+            const total = c + w + s;
+            if(total === 0) return;
+            
+            const data = [c, w, s];
+            const colors = ['#10b981', '#ef4444', '#64748b'];
+            
+            let currentAngle = -Math.PI / 2;
+            
+            data.forEach((val, i) => {
+                if(val === 0) return;
+                const sliceAngle = (val / total) * 2 * Math.PI;
+                
+                ctx.beginPath();
+                ctx.moveTo(150, 150);
+                ctx.arc(150, 150, 120, currentAngle, currentAngle + sliceAngle);
+                ctx.closePath();
+                ctx.fillStyle = colors[i];
+                ctx.fill();
+                
+                currentAngle += sliceAngle;
+            });
+
+            // Draw center cutout for donut feel
+            ctx.beginPath();
+            ctx.arc(150, 150, 50, 0, 2 * Math.PI);
+            ctx.fillStyle = document.body.classList.contains('light-theme') ? '#f1f5f9' : '#1e1b4b';
+            ctx.fill();
+        }
+
+        function generateReviewAuditMarkup() {
+            const container = document.getElementById('review-items-container');
+            container.innerHTML = state.questions.map((q, i) => {
+                const uAns = state.answers[i];
+                const isCorrect = uAns === q.correct;
+                const stateClass = uAns === undefined ? 'is-skipped' : (isCorrect ? 'is-correct' : 'is-wrong');
+                
+                let userAnsText = uAns !== undefined ? `Option ${String.fromCharCode(65 + uAns)}: ${q.optionsEn[uAns]}` : 'Skipped / Unanswered';
+                let correctAnsText = `Option ${String.fromCharCode(65 + q.correct)}: ${q.optionsEn[q.correct]}`;
+
+                return `
+                    <div class="review-item ${stateClass}">
+                        <p><b>Question ${i+1}:</b> ${q.qEn}</p>
+                        <p style="font-size:0.95rem; margin-top:4px; color:var(--text-muted);">${q.qHi}</p>
+                        <div class="ans-match-line">
+                            Your Allocation: <span class="${isCorrect ? 'text-green' : 'text-red'}">${userAnsText}</span><br>
+                            System Resolution: <span class="text-green">${correctAnsText}</span>
+                        </div>
+                        <div class="explanation-text">Classification Strategy: Core ${q.category} Assessment matrix module.</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function generateCSVReportDownload() {
+            let csv = 'Question Number,Category,Difficulty,User Answer Index,Correct Answer Index,Status\n';
+            state.questions.forEach((q, i) => {
+                const ua = state.answers[i] !== undefined ? state.answers[i] : -1;
+                const status = ua === -1 ? 'SKIPPED' : (ua === q.correct ? 'CORRECT' : 'WRONG');
+                csv += `${i+1},${q.category},${q.difficulty},${ua},${q.correct},${status}\n`;
+            });
+            
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.setAttribute("download", `CCC_Exam_Transcript_${state.candidate.name.replace(/\s+/g, '_')}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function flushStateAndRestartExam() {
+            localStorage.clear();
+            window.location.reload();
+        }
+
+        /* ==========================================
+           14. SECURITY SANDBOX INTEGRITY (ANTI-CHEAT)
+           ========================================== */
+        function attachSecurityIntegrityListeners() {
+            // Context menu execution block
+            document.addEventListener('contextmenu', e => { e.preventDefault(); triggerViolationEvent("Right Click Interaction Blocked"); });
+            
+            // Text copy/paste operations block
+            document.addEventListener('copy', e => { e.preventDefault(); triggerViolationEvent("Prohibited Data Extraction (Copy)"); });
+            document.addEventListener('cut', e => { e.preventDefault(); triggerViolationEvent("Prohibited Data Extraction (Cut)"); });
+            document.addEventListener('paste', e => { e.preventDefault(); triggerViolationEvent("External Data Insertion Blocked (Paste)"); });
+            document.addEventListener('dragstart', e => e.preventDefault());
+            document.addEventListener('drop', e => e.preventDefault());
+
+            // Keyboard core execution filters
+            document.addEventListener('keydown', e => {
+                // Allow accessibility font magnification tracking
+                if((e.ctrlKey || e.metaKey) && (e.key === '=' || e.key === '-')) return;
+                
+                // Block diagnostic configurations and structural inspector targets
+                if (
+                    e.keyCode === 123 || // F12
+                    (e.ctrlKey && e.shiftKey && (e.keyCode === 73 || e.keyCode === 74)) || // Ctrl+Shift+I/J
+                    (e.ctrlKey && e.keyCode === 85) || // Ctrl+U
+                    (e.ctrlKey && e.keyCode === 83) || // Ctrl+S
+                    (e.ctrlKey && e.keyCode === 82) || // Ctrl+R
+                    e.keyCode === 116 // F5
+                ) {
+                    e.preventDefault();
+                    triggerViolationEvent(`Prohibited Keystroke Sequence Matrix (${e.key})`);
+                }
+
+                // Keyboard native cross question navigation integration
+                if(localStorage.getItem('ccc_exam_session_active') === 'true') {
+                    if(e.keyCode === 37) navigatePreviousQuestion(); // Left Arrow
+                    if(e.keyCode === 39) saveAndNextQuestion();      // Right Arrow
+                }
+            });
+
+            // Visibility changes window mapping
+            window.addEventListener('blur', () => {
+                if(localStorage.getItem('ccc_exam_session_active') === 'true' && !state.examSubmitted) {
+                    triggerViolationEvent("Application Scope Focus Terminated");
+                }
+            });
+
+            // Track changes in full screen behavior
+            document.addEventListener('fullscreenchange', () => {
+                if (!document.fullscreenElement && localStorage.getItem('ccc_exam_session_active') === 'true' && !state.examSubmitted) {
+                    triggerViolationEvent("Security Canvas Fullscreen Dimension Abandoned");
+                }
+            });
+        }
+
+        function triggerViolationEvent(reason) {
+            if(state.examSubmitted) return;
+            state.violations++;
+            
+            saveCurrentExamStateToStorage();
+            
+            const label = document.getElementById('violation-tracker-label');
+            if(label) label.innerText = `Violations: ${state.violations} / ${VIOLATION_LIMIT}`;
+
+            if(state.violations >= VIOLATION_LIMIT) {
+                executeFinalExamSubmission();
+                showAlertModal("SecOps Execution Terminated", "Security integrity constraints broken. Instant administrative structural override applied.");
+            } else {
+                showAlertModal("Security System Alert", `Anomalous system tracking: ${reason}. System State Count: ${state.violations} / ${VIOLATION_LIMIT}`);
+            }
+        }
+
+        function requestFullscreenMatrix() {
+            const docEl = document.documentElement;
+            if (docEl.requestFullscreen) docEl.requestFullscreen();
+            else if (docEl.mozRequestFullScreen) docEl.mozRequestFullScreen();
+            else if (docEl.webkitRequestFullscreen) docEl.webkitRequestFullscreen();
+            else if (docEl.msRequestFullscreen) docEl.msRequestFullscreen();
+        }
+
+        /* ==========================================
+           15. ACCESSIBILITY, CONFIG, AND VIEWPORTS
+           ========================================== */
+        function showAlertModal(title, msg) {
+            document.getElementById('alert-title').innerText = title;
+            document.getElementById('alert-msg').innerText = msg;
+            document.getElementById('alert-modal').classList.add('active');
+        }
+
+        function closeAlertModal() {
+            document.getElementById('alert-modal').classList.remove('active');
+        }
+
+        function adjustTypography(dir) {
+            let current = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--font-scale'));
+            current += dir * 0.05;
+            if(current < 0.8) current = 0.8;
+            if(current > 1.3) current = 1.3;
+            document.documentElement.style.setProperty('--font-scale', `${current}rem`);
+        }
+
+        function toggleThemeSystem() {
+            document.body.classList.toggle('light-theme');
+            if(state.examSubmitted) {
+                renderCanvasPieChartDistribution(performanceMetrics.correct, performanceMetrics.wrong, performanceMetrics.skipped);
+            }
+        }
+
+        /* ==========================================
+           16. PARTICLE CANVAS ANIMATION CONTROLLER
+           ========================================== */
+        function initializeDynamicParticleCanvas() {
+            const canvas = document.getElementById('particle-canvas');
+            const ctx = canvas.getContext('2d');
+            let particles = [];
+            
+            function resize() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+            window.addEventListener('resize', resize);
+            resize();
+
+            class Particle {
+                constructor() {
+                    this.x = Math.random() * canvas.width;
+                    this.y = Math.random() * canvas.height;
+                    this.size = Math.random() * 2 + 0.5;
+                    this.speedX = Math.random() * 0.4 - 0.2;
+                    this.speedY = Math.random() * 0.4 - 0.2;
+                }
+                update() {
+                    this.x += this.speedX;
+                    this.y += this.speedY;
+                    if (this.x > canvas.width) this.x = 0;
+                    if (this.x < 0) this.x = canvas.width;
+                    if (this.y > canvas.height) this.y = 0;
+                    if (this.y < 0) this.y = canvas.height;
+                }
+                draw() {
+                    ctx.fillStyle = document.body.classList.contains('light-theme') ? 'rgba(15,23,42,0.04)' : 'rgba(255,255,255,0.08)';
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            for (let i = 0; i < 65; i++) {
+                particles.push(new Particle());
+            }
+
+            function loop() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                particles.forEach(p => {
+                    p.update();
+                    p.draw();
+                });
+                requestAnimationFrame(loop);
+            }
+            loop();
+        }
+    </script>
+</body>
+</html>
